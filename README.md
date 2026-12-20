@@ -25,7 +25,9 @@ including a laptop that keeps getting plugged into and unplugged from a big scre
 ## Install
 
 Needs Linux Mint 21 or later (Cinnamon on X11). Python 3, GTK and Pillow are already
-installed on Mint.
+installed on Mint. Download `boofpaper-0.1.0.tar.gz` from
+[ventureindustries.au/boofpaper](https://ventureindustries.au/boofpaper/) or the
+[GitHub releases](https://github.com/therealmrblenny/BoofPaper/releases), then:
 
     tar xf boofpaper-0.1.0.tar.gz && cd boofpaper-0.1.0
     ./install.sh
