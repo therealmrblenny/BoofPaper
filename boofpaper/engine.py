@@ -212,10 +212,14 @@ class Engine:
             if str(f) not in keep and f.name.startswith(('wall-', 'lock-')):
                 f.unlink(missing_ok=True)
 
+    @staticmethod
+    def _ours(uris):
+        return all(CACHE_DIR.as_uri() in u for u in uris)
+
     def _show(self, path):
         if not self.desktop:
             return
-        if 'original' not in self.state and CACHE_DIR.as_uri() not in self.desktop.current_uri():
+        if 'original' not in self.state and not self._ours(self.desktop.uris()):
             self.state['original'] = self.desktop.snapshot()
         self.expected_uri = self.desktop.set_image(path)
 

@@ -105,8 +105,8 @@ class Daemon:
 
     def _uri_changed(self, settings, key):
         e = self.engine
-        uri = settings.get_string('picture-uri')
-        if uri != e.expected_uri and CACHE_DIR.as_uri() not in uri:
+        uris = self.desktop.uris()
+        if uris != [e.expected_uri] and not e._ours(uris):
             e.pause('wallpaper was changed outside BoofPaper (run "boofpaper next" to resume)')
 
     def _slideshow_changed(self, settings, key):
@@ -144,7 +144,7 @@ class Daemon:
                                  'ActiveChanged', '/org/cinnamon/ScreenSaver', None,
                                  Gio.DBusSignalFlags.NONE, self._screensaver)
 
-            self.desktop.bg.connect('changed::picture-uri', self._uri_changed)
+            self.desktop.bg.connect(f'changed::{self.desktop.watch_key}', self._uri_changed)
             self.desktop.slideshow.connect('changed::slideshow-enabled', self._slideshow_changed)
 
             self._safe(lambda: self.engine.on_layout(force=True))

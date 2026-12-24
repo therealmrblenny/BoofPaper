@@ -1,4 +1,5 @@
 """Run with:  python3 -m unittest discover tests"""
+import json
 import os
 import sys
 import tempfile
@@ -10,9 +11,13 @@ for var in ('XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'XDG_STATE_HOME', 'XDG_RUNTIME_
     os.environ[var] = os.path.join(_TMP, var.lower())
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import gi  # noqa: E402
+gi.require_version('Gio', '2.0')
+from gi.repository import Gio  # noqa: E402
 from PIL import Image  # noqa: E402
 
 from boofpaper import monitors as M  # noqa: E402
+from boofpaper.cinnamon import BG, SLIDESHOW, Desktop  # noqa: E402
 from boofpaper.compose import compose_separate, compose_span, span_rects  # noqa: E402
 from boofpaper.config import Config  # noqa: E402
 from boofpaper.engine import Engine  # noqa: E402
@@ -196,6 +201,45 @@ class TestEngine(unittest.TestCase):
             r, g, b = im.getpixel((100, 600))
         self.assertTrue(r < 5 and 120 < g < 136 and b < 5, (r, g, b))
         self.assertTrue(os.path.exists(self.e.state['current']))
+
+
+@unittest.skipUnless(Gio.SettingsSchemaSource.get_default()
+                     and Gio.SettingsSchemaSource.get_default().lookup(BG, True),
+                     'needs the Cinnamon settings schema')
+class TestDesktop(unittest.TestCase):
+    """Against an in-memory backend: never touches the real wallpaper."""
+
+    def setUp(self):
+        backend = Gio.memory_settings_backend_new()
+        self.bg = Gio.Settings.new_with_backend(BG, backend)
+        self.d = Desktop(self.bg, Gio.Settings.new_with_backend(SLIDESHOW, backend))
+
+    def test_shows_one_spanned_image(self):
+        uri = self.d.set_image('/tmp/a b.jpg')
+        self.assertEqual(self.d.uris(), [uri])
+        if self.d.has_list:         # Cinnamon 6.8+
+            self.assertEqual(self.bg.get_string('background-mode'), 'spanned')
+            self.assertIsNone(self.bg.get_user_value('picture-uri'))
+        else:
+            self.assertEqual(self.bg.get_string('picture-options'), 'spanned')
+
+    def test_snapshot_survives_json_and_restores(self):
+        self.d.set_image('/tmp/original.jpg')
+        if self.d.has_list:
+            self.bg.set_string('background-mode', 'mirror')
+        before = self.d.snapshot()
+        self.d.set_image('/tmp/ours.jpg')
+        self.d.restore(json.loads(json.dumps(before)))
+        self.assertEqual(self.d.snapshot(), before)
+
+    def test_restores_snapshot_from_before_cinnamon_6_8(self):
+        self.d.set_image('/tmp/ours.jpg')
+        self.d.restore({'picture-uri': 'file:///tmp/old.jpg', 'picture-options': 'scaled',
+                        'slideshow-enabled': True})
+        self.assertEqual(self.d.uris(), ['file:///tmp/old.jpg'])
+        snap = self.d.snapshot()
+        self.assertEqual(snap['picture-options'], 'scaled')
+        self.assertTrue(snap['slideshow-enabled'])
 
 
 if __name__ == '__main__':
