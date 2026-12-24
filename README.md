@@ -34,7 +34,8 @@ installed on Mint. Download `boofpaper-0.1.1.tar.gz` from
     boofpaper
 
 That opens the settings window and starts the background service. Turn on
-**Start at login** there. BoofPaper is also in the menu under Preferences.
+**Start at login** there. BoofPaper is also in the menu under Preferences,
+and **Next wallpaper** is in the desktop's right-click menu.
 
 ![Settings window](docs/img/settings.png)
 
